@@ -151,17 +151,21 @@ def inspect_onnx_io_shapes(onnx_path: str | Path) -> dict[str, Any]:
 
     inp = model.graph.input[0]
     out = model.graph.output[0]
-    elem_map = {
-        int(v): k.lower() for k, v in onnx.TensorProto.DataType.items()
-    }
+
+    def _dtype_name(tensor_proto: Any) -> str:
+        elem_type = int(tensor_proto.type.tensor_type.elem_type)
+        try:
+            return str(onnx.TensorProto.DataType.Name(elem_type)).lower()
+        except Exception:
+            return "unknown"
 
     return {
         "input_name": str(inp.name),
         "input_shape": _extract_dims(inp),
-        "input_dtype": elem_map.get(int(inp.type.tensor_type.elem_type), "unknown"),
+        "input_dtype": _dtype_name(inp),
         "output_name": str(out.name),
         "output_shape": _extract_dims(out),
-        "output_dtype": elem_map.get(int(out.type.tensor_type.elem_type), "unknown"),
+        "output_dtype": _dtype_name(out),
         "file_size_bytes": path.stat().st_size,
     }
 
@@ -243,6 +247,46 @@ def quantize_onnx_static_qdq(
     return dst_path
 
 
+def _export_ultralytics_onnx(
+    pt_path: Path,
+    imgsz: int,
+    half: bool,
+    opset: int,
+    device: str | int,
+) -> Path:
+    from ultralytics import YOLO  # type: ignore
+
+    try:
+        model = YOLO(str(pt_path))
+        return Path(
+            model.export(
+                format="onnx",
+                imgsz=imgsz,
+                half=half,
+                dynamic=False,
+                simplify=True,
+                opset=opset,
+                device=device,
+            )
+        )
+    except Exception as exc:
+        print(
+            f"[Warn] ONNX export simplify=True failed ({exc}); retrying with simplify=False."
+        )
+        model = YOLO(str(pt_path))
+        return Path(
+            model.export(
+                format="onnx",
+                imgsz=imgsz,
+                half=half,
+                dynamic=False,
+                simplify=False,
+                opset=opset,
+                device=device,
+            )
+        )
+
+
 def export_model_variants(
     best_pt_path: str | Path,
     output_dir: str | Path,
@@ -260,7 +304,6 @@ def export_model_variants(
     (`fp32`, `fp16`, `int8`) using standardized PWA-compatible filenames.
     """
     import torch  # type: ignore
-    from ultralytics import YOLO  # type: ignore
 
     cuda_available = torch.cuda.is_available() if has_cuda is None else has_cuda
     pt_path = Path(best_pt_path)
@@ -280,17 +323,12 @@ def export_model_variants(
                 temp_fp32_dir = tempfile.TemporaryDirectory()
                 fp32_target = Path(temp_fp32_dir.name) / "tmp_fp32.onnx"
 
-            model_fp32 = YOLO(str(pt_path))
-            exported_fp32 = Path(
-                model_fp32.export(
-                    format="onnx",
-                    imgsz=imgsz,
-                    half=False,
-                    dynamic=False,
-                    simplify=True,
-                    opset=opset,
-                    device="cpu",
-                )
+            exported_fp32 = _export_ultralytics_onnx(
+                pt_path=pt_path,
+                imgsz=imgsz,
+                half=False,
+                opset=opset,
+                device="cpu",
             )
             shutil.copy2(exported_fp32, fp32_target)
             fp32_canonical = fp32_target
@@ -329,17 +367,12 @@ def export_model_variants(
                 )
             else:
                 try:
-                    model_fp16 = YOLO(str(pt_path))
-                    exported_fp16 = Path(
-                        model_fp16.export(
-                            format="onnx",
-                            imgsz=imgsz,
-                            half=True,
-                            dynamic=False,
-                            simplify=True,
-                            opset=opset,
-                            device=0,
-                        )
+                    exported_fp16 = _export_ultralytics_onnx(
+                        pt_path=pt_path,
+                        imgsz=imgsz,
+                        half=True,
+                        opset=opset,
+                        device=0,
                     )
                     shutil.copy2(exported_fp16, fp16_target)
                     io_info = inspect_onnx_io_shapes(fp16_target)

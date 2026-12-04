@@ -45,6 +45,15 @@ def _to_float_or_none(value: Any) -> float | None:
     return f
 
 
+def _to_list(value: Any) -> list[Any]:
+    if value is None:
+        return []
+    if hasattr(value, "tolist"):
+        converted = value.tolist()
+        return converted if isinstance(converted, list) else [converted]
+    return list(value)
+
+
 def extract_per_class_metrics(
     val_results: Any,
     class_names: tuple[str, ...] = CONSTRUCTION_PPE_CLASSES,
@@ -59,9 +68,9 @@ def extract_per_class_metrics(
     precision = _to_float_or_none(getattr(box, "mp", None))
     recall = _to_float_or_none(getattr(box, "mr", None))
 
-    ap_indices = list(getattr(box, "ap_class_index", []) or [])
-    ap50_arr = list(getattr(box, "ap50", []) or [])
-    maps_arr = list(getattr(box, "maps", []) or [])
+    ap_indices = _to_list(getattr(box, "ap_class_index", None))
+    ap50_arr = _to_list(getattr(box, "ap50", None))
+    maps_arr = _to_list(getattr(box, "maps", None))
 
     per_class: dict[str, dict[str, Any]] = {}
     for pos, raw_cid in enumerate(ap_indices):
@@ -514,6 +523,7 @@ def main(argv: list[str] | None = None) -> int:
                                 split="val",
                                 imgsz=imgsz,
                                 batch=1,
+                                half=(exp["precision"] == "fp16"),
                                 device=eval_device,
                                 verbose=False,
                             )

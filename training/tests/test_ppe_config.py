@@ -4,6 +4,8 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
+import numpy as np
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TRAINING_DIR = REPO_ROOT / "training"
 if str(TRAINING_DIR) not in sys.path:
@@ -83,6 +85,25 @@ class TestPpeConfig(unittest.TestCase):
         self.assertAlmostEqual(metrics["map50"], 0.72)
         self.assertAlmostEqual(metrics["medium_ppe_ap50"], 0.85)  # (0.90 + 0.80) / 2
         self.assertAlmostEqual(metrics["small_ppe_ap50"], 0.40)   # (0.40 + 0.50 + 0.30) / 3
+
+    def test_extract_per_class_metrics_handles_numpy_arrays(self) -> None:
+        mock_results = SimpleNamespace(
+            box=SimpleNamespace(
+                map50=np.float64(0.75),
+                map=np.float64(0.48),
+                mp=np.float64(0.81),
+                mr=np.float64(0.70),
+                ap_class_index=np.array([0, 1, 2, 3, 4], dtype=np.int64),
+                ap50=np.array([0.92, 0.45, 0.84, 0.55, 0.35], dtype=np.float64),
+                maps=np.array([0.62, 0.28, 0.58, 0.31, 0.20], dtype=np.float64),
+            )
+        )
+        metrics = extract_per_class_metrics(mock_results)
+        self.assertAlmostEqual(metrics["map50"], 0.75)
+        self.assertAlmostEqual(metrics["medium_ppe_ap50"], 0.88)
+        self.assertAlmostEqual(metrics["small_ppe_ap50"], 0.45)
+        self.assertEqual(metrics["per_class"]["helmet"]["class_id"], 0)
+        self.assertAlmostEqual(metrics["per_class"]["helmet"]["ap50"], 0.92)
 
 
 if __name__ == "__main__":
