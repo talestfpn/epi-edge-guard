@@ -1,0 +1,22 @@
+# Reference schema for the Ultralytics `construction-ppe` dataset (12 classes).
+# When running in Google Colab with `data="construction-ppe.yaml"`, Ultralytics
+# automatically downloads and extracts the dataset into `datasets/construction-ppe`.
+
+path: construction-ppe
+train: images/train
+val: images/val
+test: images/test
+
+names:
+  0: helmet
+  1: gloves
+  2: vest
+  3: boots
+  4: goggles
+  5: Person
+  6: no_helmet
+  7: no_goggle
+  8: no_gloves
+  9: no_boots
+  10: forklift
+  11: no_vest
