@@ -1,0 +1,5 @@
+# Local Windows inference & offline ablation using AMD RX 7600 via DirectML (no local training)
+onnxruntime-directml>=1.19.0
+opencv-python>=4.10.0
+numpy>=1.26.0
+PyYAML>=6.0.1

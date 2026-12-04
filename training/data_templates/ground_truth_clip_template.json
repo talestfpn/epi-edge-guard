@@ -1,0 +1,25 @@
+{
+  "video_name": "sample_clip_01.mp4",
+  "description": "Template for RQ2 ground-truth violation windows on recorded clips (fill with real annotated intervals before running evaluate_temporal_ablation.py).",
+  "required_ppe": ["helmet", "vest"],
+  "risk_zone": {
+    "id": "default-risk-zone",
+    "name": "Active Construction Zone",
+    "enabled": true,
+    "normalized": true,
+    "points": [
+      { "x": 0.05, "y": 0.25 },
+      { "x": 0.68, "y": 0.25 },
+      { "x": 0.68, "y": 0.95 },
+      { "x": 0.05, "y": 0.95 }
+    ]
+  },
+  "true_violations": [
+    {
+      "worker_label": "worker_example",
+      "start_ms": 3000,
+      "end_ms": 9000,
+      "missing_items": ["helmet"]
+    }
+  ]
+}

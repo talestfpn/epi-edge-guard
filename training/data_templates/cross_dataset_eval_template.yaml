@@ -1,0 +1,24 @@
+# Template for RQ3 cross-dataset / tropical domain-shift evaluation.
+# Copy and fill in the local dataset path when evaluating against external benchmarks
+# (e.g., CHV, SHWD, or locally collected construction clips/frames).
+#
+# Important: ensure class IDs match the canonical 12-class index mapping below,
+# or convert external labels into this schema before running `train_and_export.py --cross-data`.
+
+path: /content/datasets/cross_domain_ppe
+train: images/train
+val: images/val
+
+names:
+  0: helmet
+  1: gloves
+  2: vest
+  3: boots
+  4: goggles
+  5: Person
+  6: no_helmet
+  7: no_goggle
+  8: no_gloves
+  9: no_boots
+  10: forklift
+  11: no_vest

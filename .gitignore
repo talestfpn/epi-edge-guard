@@ -1,0 +1,23 @@
+# Dependencies & build artifacts
+node_modules/
+mvp-pwa/dist/
+mvp-pwa/.vite/
+mvp-pwa/coverage/
+
+# Local environment & logs
+.env
+.env.*.local
+*.local
+*.log
+
+# Model weights (downloaded/exported separately; keep repo lightweight)
+mvp-pwa/public/models/*.onnx
+
+# Python
+__pycache__/
+.venv/
+*.pyc
+
+# OS metadata
+.DS_Store
+Thumbs.db
